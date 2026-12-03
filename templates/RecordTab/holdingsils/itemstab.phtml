@@ -1,3 +1,6 @@
+<?php
+  $policiesWithHiddenAvailability = ['03', '04', '10', '15', '16', '20', '21', '22', '23', '24', '25'];
+?>
 <table class="table table-striped">
   <tr>
     <th><?=$this->transEsc('Signature')?></th>
@@ -18,13 +21,14 @@
     <td><?=$this->transEsc($item->notes)?></td>
     <td><?=$this->transEsc('ItemPolicies::' . $item->policy)?></td>
     <td>
-      <!-- This cell's code is just copy-pasted from corresponding table cell's code in the AkSearch template -->
-      <?php if ($item->availability ?? false): ?>
-        <span class="text-success"><?=$this->transEsc("Available")?><link property="availability" href="http://schema.org/InStock"/></span>
-      <?php else: ?>
-        <span class="text-danger"><?=$this->transEsc($item->status)?><link property="availability" href="http://schema.org/OutOfStock"/></span>
-        <?php if ($item->duedate ?? false): ?>
-          &ndash; <span><?=$this->transEsc("Due")?>: <?=$this->escapeHtml($item->duedate)?></span>
+      <?php if (!in_array($item->policy, $policiesWithHiddenAvailability, true)): ?>
+        <?php if ($item->availability ?? false): ?>
+          <span class="text-success"><?=$this->transEsc("Available")?><link property="availability" href="http://schema.org/InStock"/></span>
+        <?php else: ?>
+          <span class="text-danger"><?=$this->transEsc($item->status)?><link property="availability" href="http://schema.org/OutOfStock"/></span>
+          <?php if ($item->duedate ?? false): ?>
+            &ndash; <span><?=$this->transEsc("Due")?>: <?=$this->escapeHtml($item->duedate)?></span>
+          <?php endif; ?>
         <?php endif; ?>
       <?php endif; ?>
     </td>
