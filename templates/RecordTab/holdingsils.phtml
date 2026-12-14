@@ -140,7 +140,7 @@ $noEHoldings = count($holdings['electronic_holdings'] ?? []) === 0;
 
                 $libCodeUrl = str_replace(' ', '-', strtolower($libraryCode));
                 // Start a new group
-                $currentContent = "<div class='accordion-header'><h4>";
+                $currentContent = "<div class='accordion-header accordion-body'><h4 class='mb-0'>";
 
                 $currentContent .= "<a data-bs-toggle='collapse' href='#accHold_" . $accordionElement . "' aria-controls='accHold_" . $accordionElement . "' role='button'>
                                 " . $this->transEsc($libraryCode) . "
@@ -170,17 +170,13 @@ $noEHoldings = count($holdings['electronic_holdings'] ?? []) === 0;
                         'b' => 'holding695PersonNumeration',
                         'c' => 'holding695PersonNameTitles',
                         'd' => 'holding695PersonDates',
-                        '4' => 'holding695RelationshipDesignator',
                         '0' => 'holding695GndNumber',
-                        'e' => 'holding695MissingRelationshipDesignator',
                     ],
                     '2' => [
                         'a' => 'holding695CorporatePreferredName',
                         'b' => 'holding695CorporateSubordinateUnit',
                         'g' => 'holding695CorporateAddition',
-                        '4' => 'holding695RelationshipDesignator',
                         '0' => 'holding695GndNumber',
-                        'e' => 'holding695MissingRelationshipDesignator',
                     ],
                 ];
                 $tableContent .= '<table class="table table-condensed"><tbody>';
@@ -194,12 +190,83 @@ $noEHoldings = count($holdings['electronic_holdings'] ?? []) === 0;
                     if ($agentType !== '') {
                         $tableContent .= '<tr><th colspan="2">' . $this->transEsc($agentType) . '</th></tr>';
                     }
-                    foreach ($agent['subfields'] ?? [] as $subfield) {
+                    $subfields = $agent['subfields'] ?? [];
+                    if ($indicator === '1') {
+                        $person = [];
+                        foreach ($subfields as $index => $subfield) {
+                            $code = (string) ($subfield['code'] ?? '');
+                            $value = trim((string) ($subfield['value'] ?? ''));
+                            if ($value !== '' && in_array($code, ['a', 'c', 'd'], true)) {
+                                $person[$code][] = $value;
+                                unset($subfields[$index]);
+                            }
+                        }
+                        if (empty($person['a'])) {
+                            $subfields = $agent['subfields'] ?? [];
+                        } else {
+                            $names = [];
+                            foreach ($person['a'] as $name) {
+                                $searchUrl = $this->record($this->driver)->getLink('author', $name);
+                                $names[] = '<a href="' . $this->escapeHtmlAttr($searchUrl) . '">'
+                                    . $this->escapeHtml($name) . '</a>';
+                            }
+                            $personValue = implode(', ', $names);
+                            $qualifiers = array_merge($person['c'] ?? [], $person['d'] ?? []);
+                            if ($qualifiers !== []) {
+                                $personValue .= ' (' . $this->escapeHtml(implode(', ', $qualifiers)) . ')';
+                            }
+                            foreach ($subfields as $index => $subfield) {
+                                $value = trim((string) ($subfield['value'] ?? ''));
+                                if ((string) ($subfield['code'] ?? '') === '0'
+                                    && preg_match('/^(?:\(DE-588\))?([0-9X-]+)$/D', $value, $match)
+                                ) {
+                                    $authority = 'https://explore.gnd.network/gnd/' . $match[1] . '/relations';
+                                    $description = 'GND Explorer (' . $match[1] . ')';
+                                    $personValue .= ' <a href="' . $this->escapeHtmlAttr($authority)
+                                        . '" target="_blank" rel="noopener noreferrer" aria-label="'
+                                        . $this->escapeHtmlAttr($description) . '" title="'
+                                        . $this->escapeHtmlAttr($description) . '"><img src="'
+                                        . $this->escapeHtmlAttr($this->imageLink('gnd.svg'))
+                                        . '" width="14" height="16" alt=""></a>';
+                                    unset($subfields[$index]);
+                                }
+                            }
+                            $tableContent .= '<tr><td>' . $this->transEsc('holding695PersonPreferredName')
+                                . ':</td><td>' . $personValue . '</td></tr>';
+                        }
+                    }
+                    $relationships = [];
+                    foreach ($subfields as $subfield) {
                         $code = (string) ($subfield['code'] ?? '');
+                        if (isset($field695Labels[$indicator]) && in_array($code, ['4', 'e'], true)) {
+                            $designator = trim((string) ($subfield['value'] ?? ''));
+                            if ($designator !== '') {
+                                if ($code === '4') {
+                                    $relatorSynonyms ??= $this->config()->get('author-classification')->RelatorSynonyms ?? [];
+                                    $synonyms = $relatorSynonyms[strtolower($designator)] ?? '';
+                                    $designator = trim(explode('|', $synonyms, 2)[0]) ?: $designator;
+                                }
+                                $relationships[] = $designator;
+                            }
+                            continue;
+                        }
                         $label = $field695Labels[$indicator][$code] ?? 'holding695OtherSubfield';
-                        $value = htmlspecialchars((string) ($subfield['value'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                        $rawValue = (string) ($subfield['value'] ?? '');
+                        $value = htmlspecialchars($rawValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                        if ($code === '0' && preg_match('/^(?:\(DE-588\))?([0-9X-]+)$/D', trim($rawValue), $match)) {
+                            $authority = 'https://explore.gnd.network/gnd/' . $match[1] . '/relations';
+                            $value = '<a href="' . $this->escapeHtmlAttr($authority)
+                                . '" target="_blank" rel="noopener noreferrer">' . $value
+                                . ' <img src="' . $this->escapeHtmlAttr($this->imageLink('gnd.svg'))
+                                . '" width="14" height="16" alt=""></a>';
+                        }
                         $tableContent .= '<tr><td>' . $this->transEsc($label, ['%%code%%' => $code])
                             . ':</td><td>' . $value . '</td></tr>';
+                    }
+                    if ($relationships !== []) {
+                        $tableContent .= '<tr><td>' . $this->transEsc('holding695RelationshipDesignator')
+                            . ':</td><td>' . $this->escapeHtml(implode('; ', array_unique($relationships)))
+                            . '</td></tr>';
                     }
                 }
                 $tableContent .= '</tbody></table>';

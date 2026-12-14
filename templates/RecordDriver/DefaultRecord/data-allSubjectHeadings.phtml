@@ -95,7 +95,11 @@ $keywordSeparator = ' <i class="fa fa-minus akKeywordChainSeparator" aria-hidden
                <?php endif; ?>
 
             <?php if ($authority): ?>
-                <a class="small ms-1" href="<?= $this->escapeHtmlAttr($authority) ?>" target="_blank" rel="noopener noreferrer" aria-label="Authority record: <?= $this->escapeHtmlAttr($label) ?>" title="Authority record: <?= $this->escapeHtmlAttr($label) ?>"><i class="fa fa-external-link" aria-hidden="true"></i></a>
+                <a class="small ms-1" href="<?= $this->escapeHtmlAttr($authority) ?>" target="_blank" rel="noopener noreferrer" aria-label="Authority record: <?= $this->escapeHtmlAttr($label) ?>" title="Authority record: <?= $this->escapeHtmlAttr($label) ?>"><?php if (str_starts_with($authority, 'https://explore.gnd.network/gnd/')): ?>
+                    <img src="<?= $this->escapeHtmlAttr($this->imageLink('gnd.svg')) ?>" width="14" height="16" alt="">
+                <?php else: ?>
+                    <i class="fa fa-external-link" aria-hidden="true"></i>
+                <?php endif; ?></a>
             <?php endif; ?>
 
             <?php
