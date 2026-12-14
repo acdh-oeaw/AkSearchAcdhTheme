@@ -19,7 +19,7 @@
   <h2><?=$this->transEsc('Loan History')?></h2>
   <?=$this->flashmessages()?>
 
-  <?=$this->context($this)->renderInContext('librarycards/selectcard.phtml', ['user' => $this->auth()->isLoggedIn()]); ?>
+  <?=$this->context($this)->renderInContext('librarycards/selectcard.phtml', ['user' => $this->auth()->getIdentity()]); ?>
 
   <?php // AK: Adding opt-in / opt-out texts and checkboxes functionality is working ?>
   <?php if ($saveLoans !== null): ?>
@@ -175,19 +175,18 @@
             // value for use in generating a COinS (Z3988) tag -- see bottom of file.
             $openUrl = $this->openUrl($resource, 'results');
             $openUrlActive = $openUrl->isActive();
-            $doi = $this->doi($resource, 'results');
-            $doiActive = $doi->isActive();
+            $identifierLinksHtml = $this->identifierLinker($resource, 'results');
             // Account for replace_other_urls setting
             $urls = $this->record($resource)->getLinkDetails($openUrlActive);
-            if ($openUrlActive || $doiActive || !empty($urls)):
+            if ($openUrlActive || $identifierLinksHtml || !empty($urls)):
             ?>
               <?php if ($openUrlActive): ?>
                 <br/>
                 <?=$openUrl->renderTemplate()?>
               <?php endif;?>
-              <?php if ($doiActive): ?>
+              <?php if ($identifierLinksHtml): ?>
                 <br/>
-                <?=$doi->renderTemplate()?>
+                <?=$identifierLinksHtml?>
               <?php endif; ?>
               <?php // AK: Custom URL display ?>
               <?php if (!is_array($urls)) $urls = []; if(!$resource->isCollection()): ?>

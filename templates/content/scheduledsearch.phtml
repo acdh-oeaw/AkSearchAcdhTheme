@@ -7,7 +7,7 @@ $this->layout()->breadcrumbs = '<li><a href="' . $this->url('myresearch-home') .
 	. '<li class="active">' . $this->transEsc('scheduledsearch') . '</li>';
 ?>
 
-<?php if ($this->auth()->isLoggedIn()): ?>
+<?php if ($this->auth()->getIdentity()): ?>
 	<div class="<?=$this->layoutClass('mainbody')?>">
 <?php endif; ?>
 
@@ -83,7 +83,7 @@ $this->layout()->breadcrumbs = '<li><a href="' . $this->url('myresearch-home') .
 		</li>
 	</ol>
 
-<?php if ($this->auth()->isLoggedIn()): ?>
+<?php if ($this->auth()->getIdentity()): ?>
 	</div>
 	<div class="<?=$this->layoutClass('sidebar')?>">
 		<?=$this->context($this)->renderInContext("myresearch/menu.phtml", ['active' => 'scheduledsearch'])?>
